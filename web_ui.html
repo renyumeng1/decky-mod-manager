@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Decky Mod 管理器 · 局域网传包</title>
+<style>
+  :root {
+    --bg: #0c1219;
+    --panel: #151f2b;
+    --panel2: #1b2836;
+    --border: rgba(255,255,255,0.09);
+    --text: #eef4fb;
+    --muted: #8fa4bb;
+    --accent: #1a9fff;
+    --accent2: #2dd4bf;
+    --danger: #f87171;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(circle at top right, #1b2f47 0%, var(--bg) 56%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 18px;
+  }
+  h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.3);
+  }
+  .game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+  }
+  .gcard {
+    position: relative;
+    height: 92px;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.08);
+    background: linear-gradient(135deg, #1d2d40, #111923);
+    transition: transform .12s, border-color .15s, box-shadow .15s;
+  }
+  .gcard:hover { transform: translateY(-2px); border-color: rgba(56,189,248,0.5); }
+  .gcard.active { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,0.28); }
+  .gcard img.bg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center 25%; filter: brightness(0.68);
+  }
+  .gcard .grad {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10,15,22,0.18) 0%, rgba(10,15,22,0.92) 85%);
+  }
+  .gcard .inner {
+    position: absolute; left: 10px; right: 10px; bottom: 8px;
+    display: flex; align-items: center; gap: 9px;
+  }
+  .gcard img.ico {
+    width: 34px; height: 34px; border-radius: 7px; object-fit: cover; flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,0.2); background: #111923;
+  }
+  .gcard .gname {
+    font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+  }
+  .gcard .gsub { font-size: 11px; color: #b8cbe0; margin-top: 2px; display: flex; gap: 6px; align-items: center; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; }
+  select, input[type="text"] {
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; font-size: 14px; outline: none;
+  }
+  select:focus, input[type="text"]:focus { border-color: var(--accent); }
+  .grow { flex: 1; min-width: 220px; }
+  button {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  button.sec { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  button.danger { background: rgba(248,113,113,0.16); color: var(--danger); border: 1px solid rgba(248,113,113,0.35); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .badge {
+    display: inline-block; padding: 1px 6px; border-radius: 999px;
+    font-size: 10px; font-weight: 600;
+    background: rgba(26,159,255,0.24); color: #7dd3fc;
+  }
+  .meta {
+    margin-top: 12px; font-size: 12px; color: var(--muted);
+    background: rgba(0,0,0,0.24); border-radius: 8px; padding: 8px 12px;
+    word-break: break-all; line-height: 1.55;
+  }
+  .dropzone {
+    border: 2px dashed rgba(56,189,248,0.45);
+    border-radius: 12px; padding: 30px 16px; text-align: center;
+    background: rgba(26,159,255,0.06); cursor: pointer;
+  }
+  .dropzone.over { background: rgba(26,159,255,0.18); border-color: #38bdf8; }
+  .dropzone strong { display: block; font-size: 15px; margin-bottom: 6px; }
+  .dropzone span { font-size: 12px; color: var(--muted); }
+  .progress { height: 8px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 12px; display: none; }
+  .progress > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .12s; }
+  .status { margin-top: 10px; font-size: 13px; color: var(--accent2); min-height: 18px; }
+  .status.err { color: var(--danger); }
+  .mod-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 11px 13px; border-radius: 10px; background: var(--panel2);
+    border: 1px solid var(--border); margin-top: 8px;
+  }
+  .mod-info { min-width: 0; flex: 1; }
+  .mod-name { font-size: 14px; font-weight: 600; word-break: break-word; }
+  .mod-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .conflict { color: var(--warn); font-size: 12px; margin-top: 4px; }
+  .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #3b4b5c; border-radius: 24px; transition: .18s; cursor: pointer; }
+  .slider:before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .18s; }
+  input:checked + .slider { background: var(--accent); }
+  input:checked + .slider:before { transform: translateX(20px); }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); cursor: pointer; }
+  .empty { text-align: center; color: var(--muted); padding: 18px 0; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🧩 Decky Mod 管理器 · 局域网传包</h1>
+      <div class="sub">自动识别掌机全部已装游戏与封面 · 拖入 .zip / .7z / .rar / .pak 实时同步到掌机</div>
+    </div>
+    <button class="sec" id="btnRefresh">刷新游戏</button>
+  </header>
+
+  <div class="card">
+    <label style="margin-bottom:10px">点击封面选择游戏</label>
+    <div class="game-grid" id="gameGrid"></div>
+    <div class="meta" id="gameMeta">正在读取掌机游戏列表...</div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:12px">
+      <div class="grow">
+        <label>自定义 Mod 名称（留空则自动用文件名）</label>
+        <input type="text" id="modName" placeholder="例如：红莲无缝脸模" style="width:100%" />
+      </div>
+      <div style="min-width:220px">
+        <label>部署位置</label>
+        <select id="targetSelect" style="width:100%"></select>
+      </div>
+      <label class="chk" style="margin-top:20px">
+        <input type="checkbox" id="autoEnable" checked />
+        上传后立即启用
+      </label>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <strong>把 Mod 压缩包或 .pak 文件拖到这里，或点击选择文件</strong>
+      <span>支持 .zip / .7z / .rar / .tar.*，也可一次多选 .pak + .ucas + .utoc 打包成同一个 Mod</span>
+      <input type="file" id="fileInput" multiple style="display:none" />
+    </div>
+    <div class="progress" id="progress"><div id="progressBar"></div></div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <strong style="font-size:15px">当前游戏已导入的 Mod</strong>
+      <button class="sec" id="btnDisableAll">全部禁用（恢复原版）</button>
+    </div>
+    <div id="modList"></div>
+  </div>
+</div>
+
+<script>
+let state = { games: [] };
+let currentGameId = "";
+const $ = (id) => document.getElementById(id);
+
+function fmtSize(bytes) {
+  if (!bytes) return "0 B";
+  const u = ["B", "KB", "MB", "GB"];
+  let i = 0, v = bytes;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return `${v.toFixed(i === 0 ? 0 : 1)} ${u[i]}`;
+}
+function setStatus(msg, isErr = false) {
+  const el = $("status");
+  el.textContent = msg;
+  el.className = "status" + (isErr ? " err" : "");
+}
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const data = await r.json();
+  if (!r.ok || data.ok === false) throw new Error(data.error || `HTTP ${r.status}`);
+  return data;
+}
+function getGame() {
+  return state.games.find(g => g.id === currentGameId) || state.games[0] || null;
+}
+
+function renderGames() {
+  const grid = $("gameGrid");
+  grid.innerHTML = "";
+  if (!state.games.some(g => g.id === currentGameId) && state.games.length) {
+    currentGameId = state.games[0].id;
+  }
+  for (const g of state.games) {
+    const el = document.createElement("div");
+    el.className = "gcard" + (g.id === currentGameId ? " active" : "");
+    const hero = (g.has_hero || g.has_icon) ? `<img class="bg" src="/api/art/${encodeURIComponent(g.id)}/hero" onerror="this.remove()" />` : "";
+    const ico = (g.has_icon || g.has_hero) ? `<img class="ico" src="/api/art/${encodeURIComponent(g.id)}/icon" onerror="this.remove()" />` : "";
+    el.innerHTML = `
+      ${hero}<div class="grad"></div>
+      <div class="inner">
+        ${ico}
+        <div style="min-width:0;flex:1">
+          <div class="gname" title="${g.name}">${g.name}</div>
+          <div class="gsub"><span class="badge">${g.engine}</span><span>${g.enabled_count}/${g.mod_count} 启用</span></div>
+        </div>
+      </div>
+    `;
+    el.onclick = () => { currentGameId = g.id; renderGames(); };
+    grid.appendChild(el);
+  }
+  renderTargetsAndMods();
+}
+
+function renderTargetsAndMods() {
+  const g = getGame();
+  const tsel = $("targetSelect");
+  tsel.innerHTML = "";
+  if (!g) {
+    $("gameMeta").textContent = "未检测到已安装的游戏";
+    $("modList").innerHTML = '<div class="empty">暂无游戏</div>';
+    return;
+  }
+  const autoOpt = document.createElement("option");
+  autoOpt.value = "auto";
+  autoOpt.textContent = `自动识别（默认：${(g.targets[0] || {}).label || "根目录"}）`;
+  tsel.appendChild(autoOpt);
+  for (const t of g.targets) {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = t.label;
+    tsel.appendChild(opt);
+  }
+  const defTarget = g.targets[0] ? g.targets[0].path : g.install_dir;
+  $("gameMeta").innerHTML =
+    `<span class="badge">${g.engine}</span> <strong style="color:#fff">${g.name}</strong><br>` +
+    `游戏目录：${g.install_dir}<br>默认部署：${defTarget}`;
+
+  const list = $("modList");
+  if (!g.mods || !g.mods.length) {
+    list.innerHTML = '<div class="empty">还没有导入 Mod，把压缩包拖到上方即可</div>';
+    return;
+  }
+  list.innerHTML = "";
+  for (const m of g.mods) {
+    const row = document.createElement("div");
+    row.className = "mod-item";
+    const tLabel = (g.targets.find(t => t.id === m.target_id) || {}).label || m.target_id;
+    const conflictHtml = (m.conflicts && m.conflicts.length)
+      ? `<div class="conflict">⚠ 与 ${m.conflicts.join("、")} 存在同名文件覆盖</div>` : "";
+    row.innerHTML = `
+      <div class="mod-info">
+        <div class="mod-name">${m.name}</div>
+        <div class="mod-desc">目标：${tLabel} · ${m.file_count} 个文件 · ${fmtSize(m.size_bytes)}</div>
+        ${conflictHtml}
+      </div>
+      <label class="switch"><input type="checkbox" ${m.enabled ? "checked" : ""} /><span class="slider"></span></label>
+      <button class="danger">删除</button>
+    `;
+    const chk = row.querySelector("input");
+    chk.onchange = async () => {
+      chk.disabled = true;
+      setStatus(`正在${chk.checked ? "启用" : "禁用"} ${m.name}...`);
+      try {
+        await api("/api/toggle", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ game_id: g.id, mod_id: m.id, enabled: chk.checked })
+        });
+        setStatus(`已${chk.checked ? "启用" : "禁用"}：${m.name}`);
+        await loadState(false);
+      } catch (e) {
+        chk.checked = !chk.checked;
+        setStatus("操作失败：" + e.message, true);
+      } finally { chk.disabled = false; }
+    };
+    row.querySelector("button.danger").onclick = async () => {
+      if (!confirm(`确认删除 Mod「${m.name}」？`)) return;
+      try {
+        await api("/api/delete", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ game_id: g.id, mod_id: m.id })
+        });
+        setStatus(`已删除：${m.name}`);
+        await loadState(false);
+      } catch (e) { setStatus("删除失败：" + e.message, true); }
+    };
+    list.appendChild(row);
+  }
+}
+
+async function loadState(rescan = false) {
+  try {
+    state = await api(rescan ? "/api/state?rescan=1" : "/api/state");
+    renderGames();
+  } catch (e) { setStatus("读取状态失败：" + e.message, true); }
+}
+
+async function uploadFiles(fileList) {
+  const g = getGame();
+  if (!g) return setStatus("请先选择游戏", true);
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  const isMultiRaw = files.length > 1 && files.every(f => !/\.(zip|7z|rar|tar|gz|xz)$/i.test(f.name));
+  const batchId = isMultiRaw ? ("b_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8)) : "";
+  const customName = $("modName").value.trim();
+  const targetId = $("targetSelect").value;
+  const autoEnable = $("autoEnable").checked ? "1" : "0";
+  $("progress").style.display = "block";
+  $("progressBar").style.width = "0%";
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const isLast = i === files.length - 1;
+      setStatus(`正在上传 (${i + 1}/${files.length})：${f.name} (${fmtSize(f.size)})...`);
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/upload");
+        xhr.setRequestHeader("X-Game-Id", g.id);
+        xhr.setRequestHeader("X-File-Name", encodeURIComponent(f.name));
+        xhr.setRequestHeader("X-Target-Id", targetId);
+        xhr.setRequestHeader("X-Auto-Enable", autoEnable);
+        if (customName) xhr.setRequestHeader("X-Mod-Name", encodeURIComponent(customName));
+        if (batchId) {
+          xhr.setRequestHeader("X-Batch-Id", batchId);
+          xhr.setRequestHeader("X-Batch-Done", isLast ? "1" : "0");
+        }
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) {
+            $("progressBar").style.width = (((i + ev.loaded / ev.total) / files.length) * 100).toFixed(1) + "%";
+          }
+        };
+        xhr.onload = () => {
+          try {
+            const res = JSON.parse(xhr.responseText || "{}");
+            if (xhr.status >= 200 && xhr.status < 300 && res.ok !== false) resolve(res);
+            else reject(new Error(res.error || `HTTP ${xhr.status}`));
+          } catch (e) { reject(e); }
+        };
+        xhr.onerror = () => reject(new Error("网络传输中断"));
+        xhr.send(f);
+      });
+    }
+    $("progressBar").style.width = "100%";
+    $("modName").value = "";
+    setStatus("上传并导入完成！掌机右侧菜单与全屏管理页已同步。");
+    await loadState(false);
+  } catch (e) {
+    setStatus("上传失败：" + e.message, true);
+  } finally {
+    setTimeout(() => { $("progress").style.display = "none"; }, 1200);
+  }
+}
+
+$("btnRefresh").onclick = () => loadState(true);
+$("btnDisableAll").onclick = async () => {
+  const g = getGame();
+  if (!g || !confirm(`确定禁用「${g.name}」的全部 Mod 并恢复原版文件？`)) return;
+  try {
+    await api("/api/disable_all", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ game_id: g.id })
+    });
+    setStatus("已禁用全部 Mod 并恢复原版文件");
+    await loadState(false);
+  } catch (e) { setStatus("恢复失败：" + e.message, true); }
+};
+
+const dz = $("dropzone");
+dz.onclick = () => $("fileInput").click();
+$("fileInput").onchange = (e) => { uploadFiles(e.target.files); e.target.value = ""; };
+dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("over"); };
+dz.ondragleave = () => dz.classList.remove("over");
+dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); uploadFiles(e.dataTransfer.files); };
+
+loadState(true);
+</script>
+</body>
+</html>

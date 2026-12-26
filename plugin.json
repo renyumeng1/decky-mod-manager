@@ -1,0 +1,15 @@
+{
+  "name": "Decky Mod 管理器",
+  "author": "Amamiyaren",
+  "flags": [],
+  "api_version": 1,
+  "version": "1.1.0",
+  "publish": {
+    "tags": [
+      "mods",
+      "utility",
+      "manager"
+    ],
+    "description": "原生 SteamOS 风格中文 Mod 管理器：自动识别全部已装游戏、显示游戏封面图标与中文名、支持全屏管理页、硬链接无损部署与局域网拖放传包"
+  }
+}

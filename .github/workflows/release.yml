@@ -1,0 +1,35 @@
+name: Build and Release Decky Plugin
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Python syntax
+        run: python3 -m py_compile main.py
+
+      - name: Package Decky Plugin ZIP
+        run: |
+          mkdir -p build/decky-mod-manager/dist
+          cp main.py package.json plugin.json web_ui.html LICENSE README.md build/decky-mod-manager/
+          cp dist/index.js build/decky-mod-manager/dist/
+          cd build
+          zip -r ../decky-mod-manager.zip decky-mod-manager
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: decky-mod-manager.zip
+          generate_release_notes: true

@@ -1,0 +1,22 @@
+{
+  "name": "decky-mod-manager",
+  "version": "1.1.0",
+  "description": "Native SteamOS Chinese Decky Mod Manager with dynamic game discovery, Steam covers/icons, full-screen UI, safe hard-link deployment, and LAN drag-and-drop uploader.",
+  "author": "Amamiyaren",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/renyumeng1/decky-mod-manager.git"
+  },
+  "homepage": "https://github.com/renyumeng1/decky-mod-manager#readme",
+  "keywords": [
+    "decky",
+    "decky-loader",
+    "steamos",
+    "steam-deck",
+    "bazzite",
+    "mod-manager"
+  ]
+}
